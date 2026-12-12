@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "crosshairindicator",
+  "version": "${version}",
+  "name": "Crosshair Indicator",
+  "description": "Sword aim assist toward players (for private servers).",
+  "environment": "client",
+  "entrypoints": { "client": ["com.example.crosshairindicator.CrosshairIndicator"] },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.4",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
