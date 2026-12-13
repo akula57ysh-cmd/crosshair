@@ -3,6 +3,7 @@ package com.example.crosshairindicator;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.option.KeyBinding;
@@ -17,11 +18,12 @@ import org.lwjgl.glfw.GLFW;
 public class CrosshairIndicator implements ClientModInitializer {
     static final double RANGE = 4.5;
     static final float FOV = 60f;
-    static final float MAX_STEP = 4f;
+    static final float MAX_STEP = 4f;   // градусов за "тик" (1/20 сек)
     static final float STEP = 0.05f;
 
     private static boolean enabled = true;
     private static float strength = 0.15f;
+    private static long lastNanos = 0;
 
     private static KeyBinding toggleKey, upKey, downKey;
 
@@ -36,8 +38,10 @@ public class CrosshairIndicator implements ClientModInitializer {
                 "key.crosshairindicator.up", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_PERIOD, cat));
 
         ClientTickEvents.END_CLIENT_TICK.register(this::onTick);
+        WorldRenderEvents.START.register(ctx -> onFrame(MinecraftClient.getInstance()));
     }
 
+    // Клавиши — раз в тик
     private void onTick(MinecraftClient mc) {
         ClientPlayerEntity me = mc.player;
 
@@ -53,8 +57,18 @@ public class CrosshairIndicator implements ClientModInitializer {
             strength = MathHelper.clamp(strength - STEP, 0f, 1f);
             msg(me, "Strength: " + Math.round(strength * 100) + "%");
         }
+    }
 
-        if (!enabled || me == null || mc.world == null || mc.currentScreen != null) return;
+    // Наведение — каждый кадр
+    private void onFrame(MinecraftClient mc) {
+        long now = System.nanoTime();
+        float dt = lastNanos == 0 ? 0f : (now - lastNanos) / 1_000_000_000f;
+        lastNanos = now;
+        dt = MathHelper.clamp(dt, 0f, 0.1f);
+        float ticks = dt * 20f; // сколько "тиков" прошло за кадр
+
+        ClientPlayerEntity me = mc.player;
+        if (!enabled || me == null || mc.world == null || mc.currentScreen != null || ticks <= 0f) return;
         if (!me.getMainHandStack().isIn(ItemTags.SWORDS)) return;
 
         PlayerEntity target = null;
@@ -77,13 +91,23 @@ public class CrosshairIndicator implements ClientModInitializer {
         if (target == null) return;
 
         Vec3d to = target.getBoundingBox().getCenter().subtract(eye);
-        float dYaw = MathHelper.wrapDegrees(yawTo(to) - me.getYaw()) * strength;
-        float dPitch = (pitchTo(to) - me.getPitch()) * strength;
-        dYaw = MathHelper.clamp(dYaw, -MAX_STEP, MAX_STEP);
-        dPitch = MathHelper.clamp(dPitch, -MAX_STEP, MAX_STEP);
+
+        // доля поворота за кадр, не зависит от FPS
+        float k = 1f - (float) Math.pow(1f - strength, ticks);
+        float maxStep = MAX_STEP * ticks;
+
+        float dYaw = MathHelper.wrapDegrees(yawTo(to) - me.getYaw()) * k;
+        float dPitch = (pitchTo(to) - me.getPitch()) * k;
+        dYaw = MathHelper.clamp(dYaw, -maxStep, maxStep);
+        dPitch = MathHelper.clamp(dPitch, -maxStep, maxStep);
+
+        float newPitch = MathHelper.clamp(me.getPitch() + dPitch, -90f, 90f);
+        dPitch = newPitch - me.getPitch();
 
         me.setYaw(me.getYaw() + dYaw);
-        me.setPitch(MathHelper.clamp(me.getPitch() + dPitch, -90f, 90f));
+        me.setPitch(newPitch);
+        me.prevYaw += dYaw;
+        me.prevPitch += dPitch;
     }
 
     private static void msg(ClientPlayerEntity p, String s) {
@@ -98,4 +122,4 @@ public class CrosshairIndicator implements ClientModInitializer {
         double h = Math.sqrt(d.x * d.x + d.z * d.z);
         return (float) -(MathHelper.atan2(d.y, h) * 180.0 / Math.PI);
     }
-                                     }
+    }
