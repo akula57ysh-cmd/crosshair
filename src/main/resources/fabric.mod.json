@@ -3,7 +3,7 @@
   "id": "crosshairindicator",
   "version": "${version}",
   "name": "Crosshair Indicator",
-  "description": "Sword aim assist toward players (for private servers).",
+  "description": "Crosshair Indicator",
   "environment": "client",
   "entrypoints": { "client": ["com.example.crosshairindicator.CrosshairIndicator"] },
   "depends": {
