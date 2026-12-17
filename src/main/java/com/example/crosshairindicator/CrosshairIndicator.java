@@ -89,12 +89,6 @@ public class CrosshairIndicator implements ClientModInitializer {
                 MathHelper.clamp(p.y, box.minY, box.maxY),
                 MathHelper.clamp(p.z, box.minZ, box.maxZ));
         Vec3d to = aim.subtract(eye);
-            float dy = Math.abs(MathHelper.wrapDegrees(yawTo(to) - me.getYaw()));
-            float dp = Math.abs(pitchTo(to) - me.getPitch());
-            float angle = Math.max(dy, dp);
-            if (angle < best) {
-                best = angle;
-                target = p;
             }
         }
         if (target == null) return;
