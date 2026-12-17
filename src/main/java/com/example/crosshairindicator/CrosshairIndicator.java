@@ -11,6 +11,7 @@ import net.minecraft.client.util.InputUtil;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.registry.tag.ItemTags;
 import net.minecraft.text.Text;
+import net.minecraft.util.math.Box;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import org.lwjgl.glfw.GLFW;
@@ -41,7 +42,7 @@ public class CrosshairIndicator implements ClientModInitializer {
         WorldRenderEvents.START.register(ctx -> onFrame(MinecraftClient.getInstance()));
     }
 
-    // Клавиши — раз в тик
+    // Клавиши: раз в тик
     private void onTick(MinecraftClient mc) {
         ClientPlayerEntity me = mc.player;
 
@@ -59,41 +60,47 @@ public class CrosshairIndicator implements ClientModInitializer {
         }
     }
 
-    // Наведение — каждый кадр
+    // Наведение: каждый кадр
     private void onFrame(MinecraftClient mc) {
         long now = System.nanoTime();
         float dt = lastNanos == 0 ? 0f : (now - lastNanos) / 1_000_000_000f;
         lastNanos = now;
         dt = MathHelper.clamp(dt, 0f, 0.1f);
-        float ticks = dt * 20f; // сколько "тиков" прошло за кадр
+        float ticks = dt * 20f;
 
         ClientPlayerEntity me = mc.player;
         if (!enabled || me == null || mc.world == null || mc.currentScreen != null || ticks <= 0f) return;
         if (!me.getMainHandStack().isIn(ItemTags.SWORDS)) return;
 
-        PlayerEntity target = null;
-        float best = FOV;
         Vec3d eye = me.getEyePos();
+        Vec3d bestTo = null;
+        float best = FOV;
 
         for (PlayerEntity p : mc.world.getPlayers()) {
             if (p == me || p.isSpectator() || !p.isAlive()) continue;
             if (me.distanceTo(p) > RANGE || !me.canSee(p)) continue;
 
-                    // Целимся в ближайшую к текущему прицелу точку внутри хитбокса
-        net.minecraft.util.math.Box box = target.getBoundingBox().contract(0.1, 0.1, 0.1);
-        double dist = eye.distanceTo(box.getCenter());
-        Vec3d look = me.getRotationVector(me.getPitch(), me.getYaw());
-        Vec3d p = eye.add(look.multiply(dist));
-        Vec3d aim = new Vec3d(
-                MathHelper.clamp(p.x, box.minX, box.maxX),
-                MathHelper.clamp(p.y, box.minY, box.maxY),
-                MathHelper.clamp(p.z, box.minZ, box.maxZ));
-        Vec3d to = aim.subtract(eye);
+            // Ближайшая к текущему прицелу точка внутри хитбокса
+            Box box = p.getBoundingBox().contract(0.1, 0.1, 0.1);
+            double dist = eye.distanceTo(box.getCenter());
+            Vec3d look = me.getRotationVector(me.getPitch(), me.getYaw());
+            Vec3d point = eye.add(look.multiply(dist));
+            Vec3d aim = new Vec3d(
+                    MathHelper.clamp(point.x, box.minX, box.maxX),
+                    MathHelper.clamp(point.y, box.minY, box.maxY),
+                    MathHelper.clamp(point.z, box.minZ, box.maxZ));
+            Vec3d to = aim.subtract(eye);
+
+            float ay = MathHelper.wrapDegrees(yawTo(to) - me.getYaw());
+            float ap = pitchTo(to) - me.getPitch();
+            float angle = (float) Math.sqrt(ay * ay + ap * ap);
+            if (angle < best) {
+                best = angle;
+                bestTo = to;
             }
         }
-        if (target == null) return;
-
-        Vec3d to = target.getBoundingBox().getCenter().subtract(eye);
+        if (bestTo == null) return;
+        Vec3d to = bestTo;
 
         // доля поворота за кадр, не зависит от FPS
         float k = 1f - (float) Math.pow(1f - strength, ticks);
@@ -125,4 +132,4 @@ public class CrosshairIndicator implements ClientModInitializer {
         double h = Math.sqrt(d.x * d.x + d.z * d.z);
         return (float) -(MathHelper.atan2(d.y, h) * 180.0 / Math.PI);
     }
-    }
+             }
