@@ -79,7 +79,16 @@ public class CrosshairIndicator implements ClientModInitializer {
             if (p == me || p.isSpectator() || !p.isAlive()) continue;
             if (me.distanceTo(p) > RANGE || !me.canSee(p)) continue;
 
-            Vec3d to = p.getBoundingBox().getCenter().subtract(eye);
+                    // Целимся в ближайшую к текущему прицелу точку внутри хитбокса
+        net.minecraft.util.math.Box box = target.getBoundingBox().contract(0.1, 0.1, 0.1);
+        double dist = eye.distanceTo(box.getCenter());
+        Vec3d look = me.getRotationVector(me.getPitch(), me.getYaw());
+        Vec3d p = eye.add(look.multiply(dist));
+        Vec3d aim = new Vec3d(
+                MathHelper.clamp(p.x, box.minX, box.maxX),
+                MathHelper.clamp(p.y, box.minY, box.maxY),
+                MathHelper.clamp(p.z, box.minZ, box.maxZ));
+        Vec3d to = aim.subtract(eye);
             float dy = Math.abs(MathHelper.wrapDegrees(yawTo(to) - me.getYaw()));
             float dp = Math.abs(pitchTo(to) - me.getPitch());
             float angle = Math.max(dy, dp);
