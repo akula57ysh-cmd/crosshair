@@ -34,9 +34,9 @@ public class CrosshairIndicator implements ClientModInitializer {
         toggleKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.crosshairindicator.toggle", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_R, cat));
         downKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-        "key.crosshairindicator.down2", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_KP_SUBTRACT, cat));
-upKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-        "key.crosshairindicator.up2", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_KP_ADD, cat));
+        "key.crosshairindicator.strength_down", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_KP_SUBTRACT, cat));
+        upKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+        "key.crosshairindicator.strength_up", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_KP_ADD, cat));
         ClientTickEvents.END_CLIENT_TICK.register(this::onTick);
         WorldRenderEvents.START.register(ctx -> onFrame(MinecraftClient.getInstance()));
     }
