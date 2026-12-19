@@ -1,6 +1,6 @@
 {
   "key.crosshairindicator.toggle": "Toggle Crosshair Indicator",
-  "key.crosshairindicator.up": "Strength +",
-  "key.crosshairindicator.down": "Strength -",
+  "key.crosshairindicator.strength_up": "Strength +",
+  "key.crosshairindicator.strength_down": "Strength -",
   "key.categories.crosshairindicator": "Crosshair Indicator"
 }
